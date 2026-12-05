@@ -39,7 +39,7 @@ The Docker container was started with this `docker-compose.yaml` file, which is 
 version: '2.3'
 services:
   mongo:
-    image: mongo:3.6
+    image: mongo:8.0
     # container_name: ${COMPOSE_PROJECT_NAME}_mongo
     container_name: unifi_mongo
     networks:
@@ -49,8 +49,8 @@ services:
       - db:/data/db
       - dbcfg:/data/configdb
   controller:
-    # image: "jacobalberty/unifi:${TAG:-latest}"
-    image: jacobalberty/unifi:latest
+    # image: "ghcr.io/jimdmb/unifi-docker:${TAG:-latest}"
+    image: ghcr.io/jimdmb/unifi-docker:latest
     # container_name: ${COMPOSE_PROJECT_NAME}_controller
     container_name: unifi_controller
     depends_on:

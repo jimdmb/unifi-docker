@@ -2,6 +2,8 @@
 
 This repo contains a Dockerized version of [Ubiqiti Network's](https://www.ubnt.com/) Unifi Controller.
 
+It is an independent continuation of [jacobalberty/unifi-docker](https://github.com/jacobalberty/unifi-docker), which is no longer updated.
+
 **Why bother?** Using Docker, you can stop worrying about version
 hassles and update notices for
 Unifi Controller, Java, _or_ your OS.
@@ -59,7 +61,7 @@ docker run -d --init \
    -v ~/unifi:/unifi \
    --user unifi \
    --name unifi \
-   jacobalberty/unifi
+   ghcr.io/jimdmb/unifi-docker
 ```
 
 In a minute or two, (after Unifi Controller starts up) you can go to
@@ -99,6 +101,24 @@ The upgrade process is:
 2. Stop the current container (see above)
 3. Enter `docker run...` with the newer container tag (see [Current Information](#current-information) section below.)
 
+### Upgrading to v10.6 (MongoDB 8.0)
+
+Starting with v10.6 the image is based on Ubuntu 26.04 and ships MongoDB 8.0
+instead of MongoDB 3.6. MongoDB 8.0 cannot open a 3.6 database, so reusing the old
+`data` directory does not work. Move your site with a UniFi backup instead:
+
+1. In the old controller, go to Settings > System > Backups and download a backup (`.unf`) file.
+2. Stop the old container and keep its `data` directory somewhere safe, in case you need to go back.
+3. Start the new container with an empty `data` directory.
+4. In the setup wizard, choose "Restore from backup" and upload the `.unf` file.
+
+If you use `docker-compose.yml` with a separate `mongo` container, do the same and also
+start `mongo:8.0` with an empty `db` volume.
+
+MongoDB 8.0 needs a CPU with AVX on `amd64` and ARMv8.2-A on `arm64`.
+A Raspberry Pi 4 and older x86 CPUs without AVX cannot run it: stay on the
+`jacobalberty/unifi:v10.0.162` image from the original project on that hardware.
+
 ## Options on the Command Line
 
 The options for the `docker run...` command are:
@@ -123,8 +143,8 @@ to the directory `/unifi`inside the container.
 If you created the directory elsewhere, modify the `~/unifi` part of this option to match.
 See the [Volumes](#volumes) discussion for other volumes used by Unifi Controller.
 - `--user unifi` - Run as a non-root user. See the [Run as non-root User](#run-as-non-root-user) discussion below
-- `jacobalberty/unifi` - the name of the container to use.
-The `jacobalberty...` image is retrieved from [Dockerhub.](https://hub.docker.com/r/jacobalberty/unifi)
+- `ghcr.io/jimdmb/unifi-docker` - the name of the container to use.
+The image is retrieved from the [GitHub Container Registry](https://github.com/jimdmb/unifi-docker/pkgs/container/unifi-docker).
 The [Current Information](#current-information) section below discusses the versions/tags that are available.
 
 ## Current Information
@@ -133,33 +153,28 @@ The current tested version of unifi-docker is listed in the table below.
 You can choose the version of Unifi Controller in the `docker run ...` command.
 In Docker terminology, these versions are specified by "tags".
 
-For example, in this project the container named `jacobalberty/unifi`
+For example, in this project the container named `ghcr.io/jimdmb/unifi-docker`
 (with no "tag")
 provides the most recent stable release.
 The table below lists recent versions.
 
-The `rc` tag (for example, `jacobalberty/unifi:rc`)
-uses the most recent Release Candidate from the UniFi APT repository.
-
-You may also specify a version number (e.g., `jacobalberty/unifi:stable6`)
-to get a specific version number, as shown in the table below.
+You may also specify a version number (e.g., `ghcr.io/jimdmb/unifi-docker:v10.6.111`)
+to get a specific version.
 
 _Note:_ In Docker, specifying an image with no tag 
-(e.g., `jacobalberty/unifi`) gets the "latest" tag.
+(e.g., `ghcr.io/jimdmb/unifi-docker`) gets the "latest" tag.
 For Unifi-in-Docker, this uses the most recent stable version.
 
 | Tag                                                                                         | Description                                       | Changelog                                                                                                                        |
 |---------------------------------------------------------------------------------------------|---------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| [`latest` `v10.0.162`](https://github.com/jacobalberty/unifi-docker/blob/master/Dockerfile) | Current Stable: Version 10.0.162 as of 2025-12-04 | [Change Log 10.0.162](https://community.ui.com/releases/UniFi-Network-Application-10-0-162/2efd581a-3a55-4c36-80bf-1267dbfc2aee) |
-| [`stable-6`](https://github.com/jacobalberty/unifi-docker/blob/stable-6/Dockerfile)         | Final stable version 6 (6.5.55)                   | [Change Log 6.5.55](https://community.ui.com/releases/UniFi-Network-Application-6-5-55/48c64137-4a4a-41f7-b7e4-3bee505ae16e)     |
-| [`stable-5`](https://github.com/jacobalberty/unifi-docker/blob/stable-5/Dockerfile)         | Final stable version 5 (5.4.23)                   | [Change Log 5.14.23](https://community.ui.com/releases/UniFi-Network-Controller-5-14-23/daf90732-30ad-48ee-81e7-1dcb374eba2a)    |
+| [`latest` `v10.6.111`](https://github.com/jimdmb/unifi-docker/blob/main/Dockerfile) | Current Stable: Version 10.6.111 as of 2026-11-13 | [Change Log 10.6.111](https://community.ui.com/releases/UniFi-Network-Application-10-6-111/9559b5b4-7939-4f22-8c58-934c7ed624ef) |
+
+Older versions (`v10.0.162`, `stable-6`, `stable-5`) are only available from the original project, as `jacobalberty/unifi:<tag>` on Docker Hub.
 
 ### multiarch
 
-All available containers now support multiarch with `amd64`, `armhf`, and `arm64` builds included.
-`armhf` for now uses mongodb 3.4, I do not see much of a path forward for `armhf` due
-to the lack of mongodb support for 32 bit arm, but I will
-support it as long as feasibly possible, for now that date seems to be expiration of support for ubuntu 18.04.
+`latest` is built for `amd64` and `arm64`. It runs on Ubuntu 26.04 with Java 25 and MongoDB 8.0,
+which needs AVX on `amd64` and ARMv8.2-A on `arm64` (a Raspberry Pi 5 works, a Raspberry Pi 4 does not).
 
 ## Adopting Access Points and Unifi Devices
 
@@ -186,7 +201,7 @@ _Hint: Port 10001 should be forwareded to make it work._
 
 ### Other
 
-See [Side Projects](https://github.com/jacobalberty/unifi-docker/blob/master/Side-Projects.md#other-techniques-for-adoption) for
+See [Side Projects](https://github.com/jimdmb/unifi-docker/blob/main/Side-Projects.md#other-techniques-for-adoption) for
 other techniques to get Unifi devices to adopt your
 new Unifi Controller.
 
@@ -364,9 +379,9 @@ If the output contains `id-ec` as shown in the example, then your certificate mi
 ## Additional Information
 
 This document describes everything you need to get Unifi-in-Docker running.
-The [Side Projects and Background Info](https://github.com/jacobalberty/unifi-docker/blob/master/Side-Projects.md) page
+The [Side Projects and Background Info](https://github.com/jimdmb/unifi-docker/blob/main/Side-Projects.md) page
 provides more about what we've learned while developing Unifi-in-Docker.
 
 ## TODO
 
-This list is empty for now, please [add your suggestions](https://github.com/jacobalberty/unifi-docker/issues).
+This list is empty for now, please [add your suggestions](https://github.com/jimdmb/unifi-docker/issues).

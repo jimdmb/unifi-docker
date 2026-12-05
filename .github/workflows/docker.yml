@@ -2,15 +2,17 @@ name: Publish Docker image
 on:
   push:
     branches:
-      - 'master'
-      - 'beta'
+      - 'main'
       - 'hotfix/*'
     tags:
       - 'v*.*.*'
 
+permissions:
+  contents: read
+  packages: write
+
 env:
-  TEST_TAG: jacobalberty/unifi:test
-  PKGURL: https://dl.ui.com/unifi/6.5.55/unifi_sysvinit_all.deb
+  TEST_TAG: unifi:test
 
 jobs:
   build:
@@ -30,11 +32,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to DockerHub
-        uses: docker/login-action@v3 
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build and export to Docker
         uses: docker/build-push-action@v6
         with:
@@ -43,8 +40,7 @@ jobs:
           tags: ${{ env.TEST_TAG }}
       - name: Test image
         run: |
-          export PKGURL=${{env.PKGURL}} &&
-          docker run -d --env PKGURL --rm --name unifitest ${{env.TEST_TAG}} &&
+          docker run -d --rm --name unifitest ${{env.TEST_TAG}} &&
           sleep 35 &&
           for i in $(seq 1 10); do [ $(docker inspect --format='{{json .State.Health.Status}}' unifitest ) == \"healthy\" ] && break ||  sleep 35; done &&
           [ $(docker inspect --format='{{json .State.Health.Status}}' unifitest ) == \"healthy\" ] &&
@@ -60,7 +56,6 @@ jobs:
             type=semver,pattern=v{{major}}.{{minor}}
             type=ref,event=branch
           images: |
-            jacobalberty/unifi
             ghcr.io/${{ github.repository }}
       - name: Build container image
         uses: docker/build-push-action@v6
