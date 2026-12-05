@@ -1,12 +1,13 @@
 FROM golang:1.24-bullseye AS permset
 WORKDIR /src
 RUN git clone https://github.com/jacobalberty/permset.git /src && \
+    git -C /src checkout 2a176570f64c7524456bf446100053e33b7fe9bf && \
     mkdir -p /out && \
     go build -ldflags "-X main.chownDir=/unifi" -o /out/permset
 
 FROM ubuntu:26.04
 
-LABEL maintainer="Jacob Alberty <jacob.alberty@foundigital.com>"
+LABEL org.opencontainers.image.source="https://github.com/jimdmb/unifi-docker"
 
 ARG DEBIAN_FRONTEND=noninteractive
 
