@@ -23,11 +23,14 @@ exit_handler() {
         [ $i -gt 7 ] && pkill -f ${BASEDIR}/lib/ace.jar || true
         sleep 1
     done
-    # shutdown mongod
-    if [ -f ${MONGOLOCK} ]; then
-        mongo localhost:${MONGOPORT} --eval "db.getSiblingDB('admin').shutdownServer()" >/dev/null 2>&1
+    # UniFi leaves its embedded mongod running; stop it cleanly before the container exits
+    if pkill -x mongod; then
+        for i in `seq 1 30` ; do
+            pgrep -x mongod >/dev/null || break
+            sleep 1
+        done
     fi
-    exit ${?};
+    exit 0;
 }
 
 trap 'kill ${!}; exit_handler' SIGHUP SIGINT SIGQUIT SIGTERM
@@ -36,7 +39,6 @@ trap 'kill ${!}; exit_handler' SIGHUP SIGINT SIGQUIT SIGTERM
 
 
 # vars similar to those found in unifi.init
-MONGOPORT=27117
 
 CODEPATH=${BASEDIR}
 DATALINK=${BASEDIR}/data
@@ -53,7 +55,6 @@ JVM_MAX_HEAP_SIZE=${JVM_MAX_HEAP_SIZE:-1024M}
 #ENABLE_UNIFI=yes
 
 
-MONGOLOCK="${DATAPATH}/db/mongod.lock"
 JVM_EXTRA_OPTS="${JVM_EXTRA_OPTS} --add-opens=java.base/java.time=ALL-UNNAMED -Dunifi.datadir=${DATADIR} -Dunifi.logdir=${LOGDIR} -Dunifi.rundir=${RUNDIR}"
 PIDFILE=/var/run/unifi/unifi.pid
 

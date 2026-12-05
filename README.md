@@ -99,6 +99,24 @@ The upgrade process is:
 2. Stop the current container (see above)
 3. Enter `docker run...` with the newer container tag (see [Current Information](#current-information) section below.)
 
+### Upgrading to v10.6 (MongoDB 8.0)
+
+Starting with v10.6 the image is based on Ubuntu 26.04 and ships MongoDB 8.0
+instead of MongoDB 3.6. MongoDB 8.0 cannot open a 3.6 database, so reusing the old
+`data` directory does not work. Move your site with a UniFi backup instead:
+
+1. In the old controller, go to Settings > System > Backups and download a backup (`.unf`) file.
+2. Stop the old container and keep its `data` directory somewhere safe, in case you need to go back.
+3. Start the new container with an empty `data` directory.
+4. In the setup wizard, choose "Restore from backup" and upload the `.unf` file.
+
+If you use `docker-compose.yml` with a separate `mongo` container, do the same and also
+start `mongo:8.0` with an empty `db` volume.
+
+MongoDB 8.0 needs a CPU with AVX on `amd64` and ARMv8.2-A on `arm64`.
+A Raspberry Pi 4 and older x86 CPUs without AVX cannot run it: stay on the
+`v10.0.162` tag on that hardware.
+
 ## Options on the Command Line
 
 The options for the `docker run...` command are:
@@ -150,16 +168,14 @@ For Unifi-in-Docker, this uses the most recent stable version.
 
 | Tag                                                                                         | Description                                       | Changelog                                                                                                                        |
 |---------------------------------------------------------------------------------------------|---------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| [`latest` `v10.0.162`](https://github.com/jacobalberty/unifi-docker/blob/master/Dockerfile) | Current Stable: Version 10.0.162 as of 2025-12-04 | [Change Log 10.0.162](https://community.ui.com/releases/UniFi-Network-Application-10-0-162/2efd581a-3a55-4c36-80bf-1267dbfc2aee) |
+| [`latest` `v10.6.111`](https://github.com/jacobalberty/unifi-docker/blob/master/Dockerfile) | Current Stable: Version 10.6.111 as of 2026-11-13 | [Change Log 10.6.111](https://community.ui.com/releases/UniFi-Network-Application-10-6-111/9559b5b4-7939-4f22-8c58-934c7ed624ef) |
 | [`stable-6`](https://github.com/jacobalberty/unifi-docker/blob/stable-6/Dockerfile)         | Final stable version 6 (6.5.55)                   | [Change Log 6.5.55](https://community.ui.com/releases/UniFi-Network-Application-6-5-55/48c64137-4a4a-41f7-b7e4-3bee505ae16e)     |
 | [`stable-5`](https://github.com/jacobalberty/unifi-docker/blob/stable-5/Dockerfile)         | Final stable version 5 (5.4.23)                   | [Change Log 5.14.23](https://community.ui.com/releases/UniFi-Network-Controller-5-14-23/daf90732-30ad-48ee-81e7-1dcb374eba2a)    |
 
 ### multiarch
 
-All available containers now support multiarch with `amd64`, `armhf`, and `arm64` builds included.
-`armhf` for now uses mongodb 3.4, I do not see much of a path forward for `armhf` due
-to the lack of mongodb support for 32 bit arm, but I will
-support it as long as feasibly possible, for now that date seems to be expiration of support for ubuntu 18.04.
+`latest` is built for `amd64` and `arm64`. It runs on Ubuntu 26.04 with Java 25 and MongoDB 8.0,
+which needs AVX on `amd64` and ARMv8.2-A on `arm64` (a Raspberry Pi 5 works, a Raspberry Pi 4 does not).
 
 ## Adopting Access Points and Unifi Devices
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import re
 import sys
 import email.utils
-from datetime import datetime
+from datetime import datetime, timezone
 
 FEED_URL = "https://community.ui.com/rss/releases/UniFi-Network-Application/e6712595-81bb-4829-8e42-9e2630fabcfe"
 DOCKERFILE = "Dockerfile"
@@ -20,9 +21,19 @@ def fetch(url: str) -> bytes:
         return resp.read()
 
 
+def deb_exists(version: str) -> bool:
+    req = urllib.request.Request(build_pkgurl(version), method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status == 200
+    except urllib.error.HTTPError:
+        return False
+
+
 def parse_rss_latest(feed_bytes):
     """
-    Parse the RSS feed and pick the newest release.
+    Parse the RSS feed and pick the newest release that has a Debian package
+    (some versions, like 11.x, are published for UniFi OS consoles only).
 
     Priority:
     1. Stable (no 'beta', 'rc', or 'release candidate' in title)
@@ -77,8 +88,9 @@ def parse_rss_latest(feed_bytes):
             }
         )
 
+    releases = [r for r in releases if deb_exists(r["version"])]
     if not releases:
-        raise RuntimeError("No releases with a recognizable version found in RSS feed")
+        raise RuntimeError("No release in the RSS feed has a Debian package on dl.ui.com")
 
     # 1. Prefer "stable" (no beta/rc)
     stable = [
@@ -157,7 +169,7 @@ def main() -> None:
 
     version = rel["version"]
     link = rel["link"]
-    date_str = rel["date"] or datetime.now(timezone.utc)
+    date_str = rel["date"] or datetime.now(timezone.utc).date().isoformat()
 
     pkg_url = build_pkgurl(version)
 
